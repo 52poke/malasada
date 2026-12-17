@@ -9,12 +9,14 @@ pub fn process_image(data: Bytes, width: Option<u32>) -> Result<(Bytes, String),
         processed_img = processed_img.resize(w, u32::MAX, image::imageops::FilterType::Lanczos3);
     }
 
-    // Convert DynamicImage to WebP using `webp` crate for lossy compression
-    let encoder = webp::Encoder::from_image(&processed_img)
-        .map_err(|e| anyhow::anyhow!("WebP encoding failed: {}", e))?;
-
-    // Encode with quality 80 (lossy) to match original sharp defaults
-    let memory = encoder.encode(80.0);
+    let memory = if processed_img.color().has_alpha() {
+        let rgba = processed_img.into_rgba8();
+        webp::Encoder::from_rgba(&rgba, rgba.width(), rgba.height()).encode_simple(false, 80.0)
+    } else {
+        let rgb = processed_img.into_rgb8();
+        webp::Encoder::from_rgb(&rgb, rgb.width(), rgb.height()).encode_simple(false, 80.0)
+    }
+    .map_err(|e| anyhow::anyhow!("WebP encoding failed: {:?}", e))?;
 
     let content_type = "image/webp".to_string();
 
