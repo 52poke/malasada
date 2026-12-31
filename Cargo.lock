@@ -1944,6 +1944,7 @@ dependencies = [
  "futures",
  "image",
  "percent-encoding",
+ "png",
  "regex",
  "serde",
  "serde_json",
